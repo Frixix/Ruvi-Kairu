@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { correoDeUsuario, modoDemostracion, supabase } from './supabase';
+import { clienteVerificacion, correoDeUsuario, modoDemostracion, supabase } from './supabase';
 import type { Perfil, Rol } from './tipos';
 
 type Sesion = {
   cargando: boolean;
   perfil: Perfil | null;
-  entrar: (usuario: string, clave: string) => Promise<Perfil>;
+  /** Con `rolEsperado` solo deja entrar si la cuenta tiene ese rol (cambio de perfil, RF-26). */
+  entrar: (usuario: string, clave: string, rolEsperado?: Rol) => Promise<Perfil>;
   salir: () => Promise<void>;
 };
 
@@ -13,9 +14,9 @@ const Contexto = createContext<Sesion | null>(null);
 const CLAVE_DEMO = 'ruvi-demo-perfil';
 
 /** En modo demostración el rol sale del usuario: "colegio", "admin", "monitora" o cualquier otro (familia). */
-function perfilDemo(usuario: string): Perfil {
+function perfilDemo(usuario: string, rolEsperado?: Rol): Perfil {
   const u = usuario.toLowerCase();
-  const role: Rol = u.includes('admin') ? 'admin'
+  const role: Rol = rolEsperado ? rolEsperado : u.includes('admin') ? 'admin'
     : u.includes('colegio') || u.includes('coord') ? 'coordinator'
     : u.includes('monitor') || u.includes('conductor') ? 'monitor'
     : 'parent';
@@ -52,13 +53,24 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return () => { vivo = false; sub.subscription.unsubscribe(); };
   }, []);
 
-  const entrar = useCallback(async (usuario: string, clave: string) => {
+  const entrar = useCallback(async (usuario: string, clave: string, rolEsperado?: Rol) => {
     if (!usuario.trim() || !clave) throw new Error('Escribe tu usuario y tu contraseña.');
     if (modoDemostracion || !supabase) {
-      const p = perfilDemo(usuario);
+      const p = perfilDemo(usuario, rolEsperado);
       sessionStorage.setItem(CLAVE_DEMO, JSON.stringify(p));
       setPerfil(p);
       return p;
+    }
+    if (rolEsperado) {
+      // Primero se comprueba la otra cuenta aparte: si la clave o el rol no sirven, la sesión actual sigue intacta.
+      const prueba = clienteVerificacion();
+      const r = await prueba.auth.signInWithPassword({ email: correoDeUsuario(usuario), password: clave });
+      if (r.error || !r.data.user) throw new Error('Usuario o contraseña incorrectos.');
+      const { data: fila } = await prueba.from('profiles').select('role').eq('id', r.data.user.id).maybeSingle();
+      await prueba.auth.signOut({ scope: 'local' });
+      if (fila?.role !== rolEsperado) {
+        throw new Error(rolEsperado === 'monitor' ? 'Esta cuenta no es de monitora o conductor.' : 'Esta cuenta no es de estudiante.');
+      }
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email: correoDeUsuario(usuario), password: clave });
     if (error || !data.user) throw new Error('Usuario o contraseña incorrectos.');

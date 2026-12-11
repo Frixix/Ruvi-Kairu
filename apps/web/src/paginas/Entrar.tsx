@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Escena } from '../componentes/Escena';
 import { inicioDeRol, useSesion } from '../lib/sesion';
 import { modoDemostracion } from '../lib/supabase';
@@ -19,9 +19,11 @@ export function Entrar() {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [ayuda, setAyuda] = useState(false);
-  const [viaje, setViaje] = useState<Rol | null>(null);
+  // Si viene de cambiar de perfil (botón del búho), la entrada se juega de una vez con el nuevo color.
+  const desdeCambio = (useLocation().state as { viaje?: Rol } | null)?.viaje ?? null;
+  const [viaje, setViaje] = useState<Rol | null>(desdeCambio);
   // Evita saltar directo al inicio mientras se juega la animación de entrada.
-  const entrando = useRef(false);
+  const entrando = useRef(desdeCambio !== null);
 
   useEffect(() => {
     if (!viaje) return;

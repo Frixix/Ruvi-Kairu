@@ -78,3 +78,26 @@ class BotonMenu extends StatelessWidget {
     );
   }
 }
+
+/// Botón fijo abajo con el búho del otro perfil (RF-26). Pide usuario y clave al tocarlo.
+class BotonCambioPerfil extends StatelessWidget {
+  const BotonCambioPerfil({super.key, required this.destino, required this.alPulsar});
+
+  final Perfil destino;
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = destino.paleta;
+    return FloatingActionButton.extended(
+      heroTag: 'cambio-perfil',
+      backgroundColor: destino == Perfil.conductor ? const Color(0xFF063B30) : p.fondo,
+      foregroundColor: Colors.white,
+      shape: const StadiumBorder(side: BorderSide(color: Colors.white, width: 2)),
+      onPressed: alPulsar,
+      icon: BuhoAnimado(perfil: destino, tamano: 36),
+      label: Text('Cambiar a ${p.nombre}', style: const TextStyle(fontWeight: FontWeight.w700)),
+      tooltip: destino == Perfil.conductor ? 'Cambiar al perfil de conductor' : 'Cambiar al perfil de estudiante',
+    );
+  }
+}

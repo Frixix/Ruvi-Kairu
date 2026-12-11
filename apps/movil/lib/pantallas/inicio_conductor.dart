@@ -33,8 +33,13 @@ class InicioConductor extends StatelessWidget {
           const Text('· Ruta 3', style: TextStyle(fontSize: 14)),
         ]),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: BotonCambioPerfil(
+        destino: Perfil.estudiante,
+        alPulsar: () => alCambiarPerfil(Perfil.estudiante),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
         children: [
           Container(
             padding: const EdgeInsets.all(20),

@@ -226,3 +226,24 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 15px; 
 .historial-eventos { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { font-size: 12px; background: #fff; border: 1px solid var(--borde); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .chip.falta { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+
+/* ---------------------------------------------------------------- Cambio de perfil (RF-26) */
+.cambio-perfil { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1500; display: flex; align-items: center; gap: 10px;
+  padding: 6px 18px 6px 8px; border-radius: 999px; border: 2px solid #fff; background: #241147; color: #fff;
+  box-shadow: 0 6px 20px rgba(20, 7, 43, .35); text-align: left; }
+.cambio-perfil.kairu { background: #063B30; }
+.cambio-perfil > span { display: flex; flex-direction: column; line-height: 1.15; }
+.cambio-perfil .chico { color: #DDD6FE; }
+.cambio-perfil.kairu .chico { color: #D1FAE5; }
+.cambio-perfil:hover { transform: translateX(-50%) translateY(-2px); }
+.cambio-perfil:focus-visible { outline: 3px solid #F59E0B; outline-offset: 3px; }
+.cambio-caja { width: 100%; max-width: 440px; }
+.cambio-caja label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.cambio-caja h2, .cambio-caja p { margin: 0; }
+.cambio-cabeza { display: flex; gap: 14px; align-items: center; }
+.cambio-caja.kairu .boton { background: #047857; }
+.cambio-caja.kairu .boton:hover { background: #065F46; }
+.cambio-caja.kairu .boton.secundario { background: transparent; color: var(--tinta); }
+.familia .contenido { padding-bottom: 96px; }
+.portada.kairu .portada-caja { padding-bottom: 72px; }
+.cambio-cabeza > svg { flex-shrink: 0; }

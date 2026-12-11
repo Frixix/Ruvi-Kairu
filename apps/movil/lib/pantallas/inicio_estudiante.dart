@@ -26,8 +26,13 @@ class InicioEstudiante extends StatelessWidget {
           Text(p.nombre, style: const TextStyle(fontWeight: FontWeight.w700)),
         ]),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: BotonCambioPerfil(
+        destino: Perfil.conductor,
+        alPulsar: () => alCambiarPerfil(Perfil.conductor),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
         children: [
           Container(
             padding: const EdgeInsets.all(20),

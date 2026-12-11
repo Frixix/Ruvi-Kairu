@@ -3,6 +3,7 @@ import { Buho } from '../componentes/Buho';
 import { AvisoDemo, Estado, Etiqueta } from '../componentes/Comunes';
 import { Mapa } from '../componentes/Mapa';
 import { Autorizacion } from '../componentes/Autorizacion';
+import { CambioPerfil } from '../componentes/CambioPerfil';
 import { avisarAusencia, faltaAutorizacion, historialHijo, misHijos, vistaHijo } from '../lib/datos';
 import { Juego } from './Juego';
 import { formatoHora, haceCuanto, nombreJornada } from '../lib/formato';
@@ -61,6 +62,7 @@ export function Familia() {
           <Autorizacion hijos={hijos.datos} alAceptar={autorizacion.recargar} />
         )}
       </main>
+      <CambioPerfil destino="monitor" />
     </div>
   );
 }

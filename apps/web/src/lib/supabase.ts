@@ -13,6 +13,17 @@ export const supabase: SupabaseClient | null = modoDemostracion
       auth: { persistSession: true, autoRefreshToken: true },
     });
 
+/**
+ * Cliente de un solo uso, sin guardar sesión. Sirve para comprobar usuario, clave y rol
+ * de otra cuenta antes de cambiar de perfil, sin cerrar la sesión actual si algo falla.
+ */
+export function clienteVerificacion(): SupabaseClient {
+  if (modoDemostracion) throw new Error('Supabase no está configurado.');
+  return createClient(url!, anonKey!, {
+    auth: { persistSession: false, autoRefreshToken: false, storageKey: 'ruvi-verificacion' },
+  });
+}
+
 export function cliente(): SupabaseClient {
   if (!supabase) throw new Error('Supabase no está configurado.');
   return supabase;
