@@ -1,0 +1,17 @@
+name: ruvi_movil
+description: Ruvi y Kairu para celular (Android ahora; iPhone con el mismo código).
+version: 0.1.0+1
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ruvi_core:
+    path: ../../packages/ruvi_core
+
+flutter:
+  uses-material-design: true

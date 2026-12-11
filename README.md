@@ -15,11 +15,18 @@ Cascada. Fases: requisitos → diseño → implementación → pruebas → despl
 
 ## Estructura
 
+Tres capas que comparten el mismo código base (detalle en [`docs/capas.md`](docs/capas.md)):
+
 ```
+apps/movil/            Celular: Android ahora, iPhone con el mismo código después
+apps/web/              Web: acceso para estudiantes y panel del colegio
+packages/ruvi_core/    Código compartido: perfiles, colores, búhos, acceso a Supabase
 supabase/migrations/   Esquema de base de datos (PostgreSQL + RLS)
-docs/                  Especificación y decisiones
-app/                   App Flutter (fase 3, pendiente)
+docs/                  Especificación, capas y decisiones
+.github/workflows/     GitHub compila la APK y la web en cada cambio
 ```
+
+**Descargar la app:** pestaña **Actions** → última ejecución de *Compilar Ruvi* → **Artifacts** → `ruvi-android-apk` o `ruvi-web`.
 
 ## Tecnología
 

@@ -1,0 +1,13 @@
+name: ruvi_core
+description: Código compartido de Ruvi y Kairu (perfiles, tema, búhos, acceso a Supabase).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: ^2.5.0
