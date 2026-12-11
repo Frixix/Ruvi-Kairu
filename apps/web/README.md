@@ -4,8 +4,8 @@ Web en **React** (Vite + TypeScript) conectada directamente a **Supabase**. Sirv
 
 | Quién entra | Adónde llega | Qué ve |
 | --- | --- | --- |
-| Coordinación / administrador (`coordinator`, `admin`) | `/colegio` | Mapa en vivo de los buses, a bordo por ruta, estudiantes, asistencia y novedades de hoy |
-| Familia (`parent`) | `/familia` | Su hijo: estado (subió, bajó, llegó), mapa con el bus en vivo, hora de llegada, aviso de "hoy no toma la ruta" |
+| Coordinación / administrador (`coordinator`, `admin`) | `/colegio` | Mapa en vivo; rutas y paradas (clic en el mapa); estudiantes; cuentas con usuario y contraseña; carnets QR para imprimir; asistencia por día con descarga CSV; novedades |
+| Familia (`parent`) | `/familia` | Autorización de datos la primera vez; su hijo: estado (subió, bajó, llegó), mapa con el bus en vivo, hora de llegada, aviso de "hoy no toma la ruta", historial de 30 días y el minijuego de Ruvi |
 | Monitora (`monitor`) | `/kairu` | Aviso de que Kairu se usa desde el celular |
 
 El rol sale de la tabla `profiles`. Las reglas de seguridad por fila (RLS) de `supabase/migrations/001_esquema_inicial.sql` deciden qué datos ve cada cuenta; la web no filtra por su cuenta.
@@ -21,7 +21,7 @@ cp .env.example .env.local   # pon la URL y la clave anon de Supabase
 npm run dev                  # http://localhost:5173
 ```
 
-Sin `.env.local` abre en **modo demostración**: el usuario `colegio` entra al panel y `familia` a la vista de la familia, con cualquier contraseña.
+Sin `.env.local` abre en **modo demostración**: el usuario `colegio` entra al panel, `familia` a la vista de la familia y `monitora` al aviso de Kairu, con cualquier contraseña. Lo que se crea en el panel (rutas, estudiantes, cuentas) se guarda mientras la pestaña esté abierta.
 
 ## Publicar en ruta.educokrea.com (Vercel)
 
@@ -42,9 +42,12 @@ Cada push a `main` publica una versión nueva. Las rutas como `/colegio` funcion
 ```
 src/lib/supabase.ts     Cliente de Supabase y modo demostración
 src/lib/sesion.tsx      Inicio de sesión y perfil (rol)
-src/lib/datos.ts        Consultas a las tablas
+src/lib/datos.ts        Consultas a las tablas (en vivo, familia, historial, minijuego)
+src/lib/gestion.ts      Lo que arma el colegio: rutas, paradas, estudiantes, cuentas y carnets
 src/lib/tiempoReal.ts   Actualización en vivo (Supabase Realtime)
 src/lib/demo.ts         Datos de ejemplo
-src/paginas/            Entrar, Colegio (panel), Familia, Kairu
-src/componentes/        Búho, mapa (Leaflet + OpenStreetMap), tablas
+src/paginas/            Entrar, Colegio (panel), ColegioGestion, Familia, Juego, Kairu
+src/componentes/        Búho, Escena (bosque y luna del ingreso), mapa (Leaflet + OpenStreetMap), autorización, tablas
 ```
+
+Crear cuentas y emitir carnets usa las funciones del servidor de `supabase/functions` (ver `supabase/README.md`).

@@ -1,11 +1,15 @@
 import { paletaKairu, paletaRuvi } from '../lib/paleta';
 
-/** El búho de Ruvi (morado) o Kairu (verde). Parpadea y mira a los lados. */
-export function Buho({ kairu = false, tamano = 120 }: { kairu?: boolean; tamano?: number }) {
+/**
+ * El búho de Ruvi (morado) o Kairu (verde). Parpadea y mira a los lados.
+ * Con `siguiendo` mira de izquierda a derecha, como siguiendo la ruta.
+ */
+export function Buho({ kairu = false, tamano = 120, siguiendo = false }: { kairu?: boolean; tamano?: number; siguiendo?: boolean }) {
   const p = kairu ? paletaKairu : paletaRuvi;
   const ambar = '#F59E0B';
   return (
-    <svg viewBox="0 0 200 200" width={tamano} height={tamano} role="img" aria-label={kairu ? 'Kairu' : 'Ruvi'} className="buho">
+    <svg viewBox="0 0 200 200" width={tamano} height={tamano} role="img" aria-label={kairu ? 'Kairu' : 'Ruvi'}
+      className={siguiendo ? 'buho siguiendo' : 'buho'}>
       <path d="M56 60C44 40 50 24 72 40Z M144 60C156 40 150 24 128 40Z" fill={p.cuerpo} />
       <ellipse cx="30" cy="130" rx="15" ry="30" transform="rotate(-12 30 130)" fill={p.ala} />
       <ellipse cx="170" cy="130" rx="15" ry="30" transform="rotate(12 170 130)" fill={p.ala} />
@@ -34,11 +38,17 @@ export function Buho({ kairu = false, tamano = 120 }: { kairu?: boolean; tamano?
   );
 }
 
+const crateres = [[92, 70, 20], [206, 58, 12], [236, 128, 18], [58, 150, 11], [150, 34, 7]];
+
 /** El búho delante de la luna de Frixmoon. */
-export function BuhoConLuna({ tamano = 220 }: { tamano?: number }) {
+export function BuhoConLuna({ tamano = 220, kairu = false, siguiendo = false }: { tamano?: number; kairu?: boolean; siguiendo?: boolean }) {
+  const p = kairu ? paletaKairu : paletaRuvi;
   return (
-    <div className="luna" style={{ width: tamano, height: tamano }}>
-      <Buho tamano={tamano * 0.78} />
+    <div className="luna" style={{ width: tamano, height: tamano, background: p.luna }}>
+      <svg className="luna-crateres" viewBox="0 0 300 300" aria-hidden="true">
+        {crateres.map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill={p.crater} />)}
+      </svg>
+      <Buho tamano={tamano * 0.74} kairu={kairu} siguiendo={siguiendo} />
     </div>
   );
 }

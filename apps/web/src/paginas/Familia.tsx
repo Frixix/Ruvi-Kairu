@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Buho } from '../componentes/Buho';
 import { AvisoDemo, Estado, Etiqueta } from '../componentes/Comunes';
 import { Mapa } from '../componentes/Mapa';
-import { avisarAusencia, misHijos, vistaHijo } from '../lib/datos';
+import { Autorizacion } from '../componentes/Autorizacion';
+import { avisarAusencia, faltaAutorizacion, historialHijo, misHijos, vistaHijo } from '../lib/datos';
+import { Juego } from './Juego';
 import { formatoHora, haceCuanto, nombreJornada } from '../lib/formato';
 import { useSesion } from '../lib/sesion';
 import { useTiempoReal } from '../lib/tiempoReal';
@@ -24,7 +26,12 @@ export function Familia() {
   const { perfil, salir } = useSesion();
   const hijos = useDatos(misHijos);
   const [elegido, setElegido] = useState<string | null>(null);
+  const [jugando, setJugando] = useState(false);
   const hijoId = elegido ?? hijos.datos?.[0]?.id ?? null;
+  const hijo = hijos.datos?.find((h) => h.id === hijoId);
+  const claveHijos = (hijos.datos ?? []).map((h) => h.id).join();
+  const autorizacion = useDatos(
+    () => (hijos.datos ? faltaAutorizacion(hijos.datos.map((h) => h.id)) : Promise.resolve(false)), [claveHijos]);
 
   return (
     <div className="familia">
@@ -44,19 +51,24 @@ export function Familia() {
         {hijos.datos && hijos.datos.length > 1 && (
           <div className="pestanas">
             {hijos.datos.map((h) => (
-              <button key={h.id} className={h.id === hijoId ? 'activa' : ''} onClick={() => setElegido(h.id)}>{h.nombre}</button>
+              <button key={h.id} className={h.id === hijoId ? 'activa' : ''} onClick={() => { setElegido(h.id); setJugando(false); }}>{h.nombre}</button>
             ))}
           </div>
         )}
-        {hijoId && <TarjetaHijo key={hijoId} estudianteId={hijoId} />}
+        {hijoId && hijo && jugando && <Juego estudianteId={hijoId} nombre={hijo.nombre} alVolver={() => setJugando(false)} />}
+        {hijoId && !jugando && <TarjetaHijo key={hijoId} estudianteId={hijoId} alJugar={() => setJugando(true)} />}
+        {hijos.datos && autorizacion.datos && (
+          <Autorizacion hijos={hijos.datos} alAceptar={autorizacion.recargar} />
+        )}
       </main>
     </div>
   );
 }
 
-function TarjetaHijo({ estudianteId }: { estudianteId: string }) {
+function TarjetaHijo({ estudianteId, alJugar }: { estudianteId: string; alJugar: () => void }) {
   const { datos: v, error, recargar } = useDatos(() => vistaHijo(estudianteId), [estudianteId]);
   const [avisando, setAvisando] = useState(false);
+  const [verHistorial, setVerHistorial] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   useTiempoReal(['trip_positions', 'trips', 'trip_stop_etas', 'boarding_events'], recargar);
 
@@ -121,6 +133,60 @@ function TarjetaHijo({ estudianteId }: { estudianteId: string }) {
         </button>
       )}
       {mensaje && <p className="tenue">{mensaje}</p>}
+
+      <button className="tarjeta-juego" onClick={alJugar}>
+        <Buho tamano={52} />
+        <span><b>Juega con Ruvi</b><span className="tenue chico">Dale galletas y míralo crecer</span></span>
+        <span aria-hidden="true">›</span>
+      </button>
+
+      <button className="boton secundario" onClick={() => setVerHistorial(!verHistorial)} aria-expanded={verHistorial}>
+        {verHistorial ? 'Ocultar los últimos 30 días' : 'Ver los últimos 30 días'}
+      </button>
+      {verHistorial && <Historial estudianteId={estudianteId} />}
     </section>
+  );
+}
+
+const fechaCorta = new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+const horaCorta = (iso: string) => formatoHora(iso).replace(/\s?[ap]\.\s?m\./i, '');
+
+/** Resume un día en dos datos: mañana (subió → llegó al colegio) y tarde (subió → bajó). */
+function resumenDia(eventos: { evento: string; hora: string }[]): { texto: string; falta?: boolean }[] {
+  const orden = [...eventos].sort((a, b) => a.hora.localeCompare(b.hora));
+  const tramo = (nombre: string, lista: typeof orden) => {
+    if (lista.length === 0) return null;
+    if (lista.some((e) => e.evento === 'no_show')) return { texto: `${nombre}: no fue`, falta: true };
+    const sube = lista.find((e) => e.evento === 'boarded');
+    const fin = [...lista].reverse().find((e) => e.evento !== 'boarded');
+    return { texto: `${nombre} ${sube ? horaCorta(sube.hora) : '—'} → ${fin ? horaCorta(fin.hora) : '—'}` };
+  };
+  return [
+    tramo('Mañana', orden.filter((e) => new Date(e.hora).getHours() < 12)),
+    tramo('Tarde', orden.filter((e) => new Date(e.hora).getHours() >= 12)),
+  ].filter((x): x is { texto: string; falta?: boolean } => x !== null);
+}
+
+/** RF-13: historial de los últimos 30 días, agrupado por día. */
+function Historial({ estudianteId }: { estudianteId: string }) {
+  const { datos, error } = useDatos(() => historialHijo(estudianteId), [estudianteId]);
+  if (!datos) return <Estado error={error} cargando />;
+  if (datos.length === 0) return <p className="tenue">No hay registros en los últimos 30 días.</p>;
+  const dias = new Map<string, typeof datos>();
+  for (const e of datos) {
+    const clave = new Date(e.hora).toDateString();
+    dias.set(clave, [...(dias.get(clave) ?? []), e]);
+  }
+  return (
+    <div className="historial">
+      {[...dias.entries()].map(([clave, eventos]) => (
+        <div key={clave} className="historial-dia">
+          <b className="historial-fecha">{fechaCorta.format(new Date(clave))}</b>
+          <span className="historial-eventos">
+            {resumenDia(eventos).map((t, i) => <span key={i} className={t.falta ? 'chip falta' : 'chip'}>{t.texto}</span>)}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }

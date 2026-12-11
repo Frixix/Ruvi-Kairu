@@ -3,15 +3,19 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { Buho } from '../componentes/Buho';
 import { AvisoDemo, Estado, Etiqueta, Tabla } from '../componentes/Comunes';
 import { Mapa } from '../componentes/Mapa';
-import { asistenciaDeHoy, estudiantes, novedadesDeHoy, paradasDeRuta, rutasEnVivo } from '../lib/datos';
-import { formatoHora, haceCuanto, nombreJornada, nombreNovedad } from '../lib/formato';
+import { asistenciaDelDia, estudiantes, novedadesDeHoy, paradasDeRuta, rutasEnVivo } from '../lib/datos';
+import { fechaDeHoy, formatoHora, haceCuanto, nombreJornada, nombreNovedad } from '../lib/formato';
+import { NuevoEstudiante } from './ColegioGestion';
 import { useSesion } from '../lib/sesion';
 import { useTiempoReal } from '../lib/tiempoReal';
 import { useDatos } from '../lib/useDatos';
 
 const secciones = [
   { a: '/colegio', texto: 'En vivo', icono: '📍' },
+  { a: '/colegio/rutas', texto: 'Rutas y paradas', icono: '🛣️' },
   { a: '/colegio/estudiantes', texto: 'Estudiantes', icono: '🎒' },
+  { a: '/colegio/cuentas', texto: 'Cuentas', icono: '🔑' },
+  { a: '/colegio/carnets', texto: 'Carnets QR', icono: '🪪' },
   { a: '/colegio/asistencia', texto: 'Asistencia', icono: '✅' },
   { a: '/colegio/novedades', texto: 'Novedades', icono: '⚠️' },
 ];
@@ -87,15 +91,20 @@ export function EnVivo() {
 }
 
 export function Estudiantes() {
-  const { datos, error } = useDatos(estudiantes);
+  const { datos, error, recargar } = useDatos(estudiantes);
   const [buscar, setBuscar] = useState('');
+  const [nuevo, setNuevo] = useState(false);
   const filtrados = (datos ?? []).filter((e) => e.nombre.toLowerCase().includes(buscar.trim().toLowerCase()));
   return (
     <>
       <div className="titulo">
         <h1>Estudiantes</h1>
-        <input className="buscar" placeholder="Buscar por nombre" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+        <span className="acciones">
+          <input className="buscar" placeholder="Buscar por nombre" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+          <button className="boton chico" onClick={() => setNuevo(true)}>Nuevo estudiante</button>
+        </span>
       </div>
+      {nuevo && <NuevoEstudiante alTerminar={async () => { setNuevo(false); await recargar(); }} />}
       <Estado error={error} cargando={!datos} />
       {datos && (
         <Tabla
@@ -114,28 +123,51 @@ export function Estudiantes() {
   );
 }
 
+/** Convierte la asistencia en un CSV que abre Excel (separado por punto y coma, con BOM). */
+function descargarCsv(fecha: string, filas: { estudiante: string; ruta: string; subio: string | null; bajo: string | null; colegio: string | null; noAbordo: boolean }[]) {
+  const celda = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const lineas = [
+    ['Fecha', 'Estudiante', 'Ruta', 'Subió', 'Bajó', 'Llegó al colegio', 'No abordó'].map(celda).join(';'),
+    ...filas.map((a) => [fecha, a.estudiante, a.ruta, formatoHora(a.subio), formatoHora(a.bajo), formatoHora(a.colegio), a.noAbordo ? 'Sí' : 'No'].map(celda).join(';')),
+  ];
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `asistencia-ruta-${fecha}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function Asistencia() {
-  const { datos, error, recargar } = useDatos(asistenciaDeHoy);
-  useTiempoReal(['boarding_events'], recargar, 15000);
+  const [fecha, setFecha] = useState(fechaDeHoy());
+  const esHoy = fecha === fechaDeHoy();
+  const { datos, error, recargar } = useDatos(() => asistenciaDelDia(fecha), [fecha]);
+  useTiempoReal(['boarding_events'], () => { if (esHoy) recargar(); }, 15000);
   return (
     <>
       <div className="titulo">
-        <h1>Asistencia de hoy</h1>
-        {datos && <span className="tenue">{datos.filter((a) => a.subio).length} estudiantes registrados</span>}
+        <h1>{esHoy ? 'Asistencia de hoy' : 'Asistencia'}</h1>
+        <span className="acciones">
+          <label className="chico tenue">Día <input type="date" value={fecha} max={fechaDeHoy()} onChange={(e) => e.target.value && setFecha(e.target.value)} /></label>
+          <button className="boton chico secundario" disabled={!datos?.length} onClick={() => datos && descargarCsv(fecha, datos)}>Descargar Excel (CSV)</button>
+        </span>
       </div>
       <Estado error={error} cargando={!datos} />
       {datos && (
-        <Tabla
-          columnas={['Estudiante', 'Ruta', 'Subió', 'Bajó', 'Llegó al colegio']}
-          vacio="Hoy aún no hay registros de subida."
-          filas={datos.map((a) => [
-            <b>{a.estudiante}</b>,
-            a.ruta,
-            a.noAbordo && !a.subio ? <Etiqueta tono="ambar">No abordó</Etiqueta> : formatoHora(a.subio),
-            formatoHora(a.bajo),
-            formatoHora(a.colegio),
-          ])}
-        />
+        <>
+          <span className="tenue">{datos.filter((a) => a.subio).length} estudiantes registrados</span>
+          <Tabla
+            columnas={['Estudiante', 'Ruta', 'Subió', 'Bajó', 'Llegó al colegio']}
+            vacio={esHoy ? 'Hoy aún no hay registros de subida.' : 'Ese día no hubo registros.'}
+            filas={datos.map((a) => [
+              <b>{a.estudiante}</b>,
+              a.ruta,
+              a.noAbordo && !a.subio ? <Etiqueta tono="ambar">No abordó</Etiqueta> : formatoHora(a.subio),
+              formatoHora(a.bajo),
+              formatoHora(a.colegio),
+            ])}
+          />
+        </>
       )}
     </>
   );

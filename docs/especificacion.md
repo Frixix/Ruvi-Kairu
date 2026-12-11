@@ -1,6 +1,6 @@
 # Especificación técnica (resumen)
 
-La especificación completa y editable está en el documento compartido "RutaCrea: especificación técnica en cascada": https://claude.ai/artifact/XFBtGkhhwncjHDKwMyLcEc
+La especificación completa y editable está en el documento compartido "Ruvi · Kairu: especificación técnica en cascada": https://claude.ai/artifact/XFBtGkhhwncjHDKwMyLcEc
 
 ## Alcance de la versión 1
 

@@ -4,6 +4,7 @@ import { inicioDeRol, ProveedorSesion, useSesion } from './lib/sesion';
 import type { Rol } from './lib/tipos';
 import { Entrar } from './paginas/Entrar';
 import { Asistencia, Colegio, EnVivo, Estudiantes, Novedades } from './paginas/Colegio';
+import { Carnets, Cuentas, Rutas } from './paginas/ColegioGestion';
 import { Familia } from './paginas/Familia';
 import { Kairu } from './paginas/Kairu';
 
@@ -24,7 +25,10 @@ export default function App() {
           <Route path="/" element={<Entrar />} />
           <Route path="/colegio" element={<Protegida roles={['admin', 'coordinator']}><Colegio /></Protegida>}>
             <Route index element={<EnVivo />} />
+            <Route path="rutas" element={<Rutas />} />
             <Route path="estudiantes" element={<Estudiantes />} />
+            <Route path="cuentas" element={<Cuentas />} />
+            <Route path="carnets" element={<Carnets />} />
             <Route path="asistencia" element={<Asistencia />} />
             <Route path="novedades" element={<Novedades />} />
           </Route>

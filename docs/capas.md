@@ -15,7 +15,9 @@ Flutter genera la app de Android y la de iPhone desde el mismo código. Separarl
 ## Qué hace cada capa
 
 - **Celular (Ruvi y Kairu):** entrada con el búho y la luna, perfil estudiante (ruta del hijo, minijuego) y perfil conductor (escanear carnet, GPS). Cambiar de perfil pide usuario y clave.
-- **Web (ruta.educokrea.com):** entrada con usuario y clave. El colegio ve el mapa en vivo de las rutas, estudiantes, asistencia y novedades; la familia ve a su hijo y el bus en vivo (sirve a las familias con iPhone mientras no haya app). Los carnets QR quedan para la siguiente fase.
+- **Web (ruta.educokrea.com):** entrada con el bosque, la luna y el búho que sigue la ruta (morado para familias y colegio, verde para monitoras).
+  - **Colegio:** mapa en vivo, rutas y paradas (se ubican con un clic en el mapa), estudiantes, cuentas con usuario y contraseña, carnets con QR para imprimir, asistencia por día con descarga a Excel y novedades.
+  - **Familia:** autorización de datos la primera vez, su hijo y el bus en vivo, aviso de "hoy no toma la ruta", historial de 30 días y el minijuego de Ruvi. Sirve a las familias con iPhone mientras no haya app.
 
 ## Cómo descargar lo que compila GitHub
 
@@ -25,4 +27,4 @@ Flutter genera la app de Android y la de iPhone desde el mismo código. Separarl
 
 ## Modo demostración
 
-Si el repo no tiene los secretos `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions), la app y la web se compilan en modo demostración: cualquier usuario y clave entran y se ven datos de ejemplo (en la web, el usuario `colegio` abre el panel y `familia` la vista de la familia). Sirve para mostrársela al rector antes de conectar la base de datos.
+Si el repo no tiene los secretos `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Settings → Secrets and variables → Actions), la app y la web se compilan en modo demostración: cualquier usuario y clave entran y se ven datos de ejemplo (en la web, el usuario `colegio` abre el panel, `familia` la vista de la familia y `monitora` el aviso de Kairu). Sirve para mostrársela al rector antes de conectar la base de datos.

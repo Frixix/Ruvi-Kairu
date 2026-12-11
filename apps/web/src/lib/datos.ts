@@ -79,6 +79,8 @@ export async function paradasDeRuta(rutaId: string): Promise<Parada[]> {
   return filas.map((p) => ({ id: p.id, nombre: p.name, lat: p.lat, lng: p.lng, orden: p.order_index }));
 }
 
+export const asistenciaDeHoy = () => asistenciaDelDia();
+
 export async function estudiantes(): Promise<FilaEstudiante[]> {
   if (modoDemostracion) return demo.demoEstudiantes();
   const filas = revisar(await cliente().from('students')
@@ -96,11 +98,15 @@ export async function estudiantes(): Promise<FilaEstudiante[]> {
   }));
 }
 
-export async function asistenciaDeHoy(): Promise<FilaAsistencia[]> {
-  if (modoDemostracion) return demo.demoAsistencia();
+/** Asistencia de un día (AAAA-MM-DD, hora local). Sirve para la pantalla y para descargar (RF-20). */
+export async function asistenciaDelDia(fecha: string = fechaDeHoy()): Promise<FilaAsistencia[]> {
+  if (modoDemostracion) return demo.demoAsistencia(fecha);
+  const desde = new Date(`${fecha}T00:00:00`);
+  const hasta = new Date(desde);
+  hasta.setDate(hasta.getDate() + 1);
   const filas = revisar(await cliente().from('boarding_events')
     .select('student_id,event,occurred_at,students(full_name),trips(routes(name))')
-    .gte('occurred_at', inicioDeHoy()).order('occurred_at')) as any[];
+    .gte('occurred_at', desde.toISOString()).lt('occurred_at', hasta.toISOString()).order('occurred_at')) as any[];
   const porEstudiante = new Map<string, FilaAsistencia>();
   for (const f of filas) {
     let a = porEstudiante.get(f.student_id);
@@ -210,4 +216,60 @@ export async function avisarAusencia(estudianteId: string, jornada: Jornada | nu
   revisar(await sb.from('absence_notices').insert({
     student_id: estudianteId, date: fechaDeHoy(), shift: jornada, created_by: u.user?.id,
   }));
+}
+
+// ---------------------------------------------------------------- Familia: historial, autorización y minijuego
+
+/** RF-13: subidas, bajadas y llegadas de los últimos 30 días, del más reciente al más antiguo. */
+export async function historialHijo(estudianteId: string): Promise<{ evento: Evento; hora: string }[]> {
+  if (modoDemostracion) return demo.demoHistorial();
+  const desde = new Date();
+  desde.setDate(desde.getDate() - 30);
+  const filas = revisar(await cliente().from('boarding_events').select('event,occurred_at')
+    .eq('student_id', estudianteId).gte('occurred_at', desde.toISOString())
+    .lt('occurred_at', inicioDeHoy()).order('occurred_at', { ascending: false })) as any[];
+  return filas.map((x) => ({ evento: x.event, hora: x.occurred_at }));
+}
+
+/** Versión vigente del texto de autorización (Ley 1581). Cambiarla obliga a aceptar de nuevo. */
+export const VERSION_AUTORIZACION = '2026-12-v1';
+const CLAVE_AUTORIZACION_DEMO = 'ruvi-demo-autorizacion';
+
+/** RF-15: ¿falta aceptar la autorización para alguno de los hijos? */
+export async function faltaAutorizacion(hijos: string[]): Promise<boolean> {
+  if (modoDemostracion) return sessionStorage.getItem(CLAVE_AUTORIZACION_DEMO) !== VERSION_AUTORIZACION;
+  if (hijos.length === 0) return false;
+  const sb = cliente();
+  const { data: u } = await sb.auth.getUser();
+  const filas = revisar(await sb.from('consents').select('student_id')
+    .eq('parent_id', u.user?.id ?? '').eq('policy_version', VERSION_AUTORIZACION).in('student_id', hijos)) as any[];
+  return filas.length < hijos.length;
+}
+
+export async function aceptarAutorizacion(hijos: string[]): Promise<void> {
+  if (modoDemostracion) { sessionStorage.setItem(CLAVE_AUTORIZACION_DEMO, VERSION_AUTORIZACION); return; }
+  const sb = cliente();
+  const { data: u } = await sb.auth.getUser();
+  revisar(await sb.from('consents').upsert(
+    hijos.map((student_id) => ({ parent_id: u.user?.id, student_id, policy_version: VERSION_AUTORIZACION })),
+    { onConflict: 'parent_id,student_id,policy_version', ignoreDuplicates: true },
+  ));
+}
+
+export type Mascota = { xp: number; galletas: number };
+
+/** RF-27: la mascota del estudiante. Las galletas se reinician cada día (máximo 10). */
+export async function mascotaDe(estudianteId: string): Promise<Mascota> {
+  if (modoDemostracion) return demo.demoMascota(fechaDeHoy());
+  const fila = revisar(await cliente().from('pets').select('xp,cookies_today,last_fed_on')
+    .eq('student_id', estudianteId).maybeSingle()) as any;
+  if (!fila) return { xp: 0, galletas: 10 };
+  return { xp: fila.xp, galletas: fila.last_fed_on === fechaDeHoy() ? fila.cookies_today : 10 };
+}
+
+/** RF-28: dar una galleta. El servidor (feed_pet) controla el límite diario, no el navegador. */
+export async function darGalleta(estudianteId: string): Promise<Mascota> {
+  if (modoDemostracion) return demo.demoDarGalleta(fechaDeHoy());
+  const fila = revisar(await cliente().rpc('feed_pet', { p_student: estudianteId })) as any;
+  return { xp: fila.xp, galletas: fila.cookies_today };
 }
