@@ -40,25 +40,25 @@ jobs:
           path: apps/movil/build/app/outputs/flutter-apk/app-release.apk
 
   web:
-    name: App web
+    name: Web React (ruta.educokrea.com)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-node@v4
         with:
-          channel: stable
-          cache: true
-      - run: flutter create --platforms=web --project-name ruvi_web .
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
-      - run: >
-          flutter build web --release
-          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
-          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: ruvi-web
-          path: apps/web/build/web
+          path: apps/web/dist
+          include-hidden-files: true

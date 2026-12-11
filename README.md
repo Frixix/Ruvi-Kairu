@@ -15,12 +15,12 @@ Cascada. Fases: requisitos → diseño → implementación → pruebas → despl
 
 ## Estructura
 
-Tres capas que comparten el mismo código base (detalle en [`docs/capas.md`](docs/capas.md)):
+Tres capas sobre la misma base de datos (detalle en [`docs/capas.md`](docs/capas.md)):
 
 ```
 apps/movil/            Celular: Android ahora, iPhone con el mismo código después
-apps/web/              Web: acceso para estudiantes y panel del colegio
-packages/ruvi_core/    Código compartido: perfiles, colores, búhos, acceso a Supabase
+apps/web/              Web en React: https://ruta.educokrea.com (panel del colegio y familias)
+packages/ruvi_core/    Código compartido del celular: perfiles, colores, búhos, acceso a Supabase
 supabase/migrations/   Esquema de base de datos (PostgreSQL + RLS)
 docs/                  Especificación, capas y decisiones
 .github/workflows/     GitHub compila la APK y la web en cada cambio
@@ -30,7 +30,8 @@ docs/                  Especificación, capas y decisiones
 
 ## Tecnología
 
-- **App:** Flutter (Android primero; versión web para iPhone).
+- **App:** Flutter (Android primero, iPhone después).
+- **Web:** React + Vite, conectada directo a Supabase, publicada en https://ruta.educokrea.com.
 - **Backend:** Supabase (Auth, PostgreSQL con seguridad por fila, Realtime, Edge Functions, Storage).
 - **Notificaciones:** Firebase Cloud Messaging.
 - **Tiempo de llegada:** Google Routes API.
